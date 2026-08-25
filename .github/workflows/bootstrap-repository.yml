@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - .bootstrap/repository.tar.gz.b64
+      - .bootstrap/READY
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,8 @@ jobs:
         env:
           EXPECTED_SHA256: 2567d932122baf2433b8890f82b1f6365c9cc9c5de9f2858ba6510a583c3a659
         run: |
-          base64 --decode .bootstrap/repository.tar.gz.b64 > /tmp/avue-repository.tar.gz
+          cat .bootstrap/repository.tar.gz.b64.part-* > /tmp/avue-repository.tar.gz.b64
+          base64 --decode /tmp/avue-repository.tar.gz.b64 > /tmp/avue-repository.tar.gz
           echo "${EXPECTED_SHA256}  /tmp/avue-repository.tar.gz" | sha256sum --check --strict
           tar -tzf /tmp/avue-repository.tar.gz >/dev/null
 
