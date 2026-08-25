@@ -1,0 +1,44 @@
+name: Bootstrap repository
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .bootstrap/repository.tar.gz.b64
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap:
+    if: github.repository == 'alsenwialaa/avue'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify bootstrap payload
+        env:
+          EXPECTED_SHA256: 2567d932122baf2433b8890f82b1f6365c9cc9c5de9f2858ba6510a583c3a659
+        run: |
+          base64 --decode .bootstrap/repository.tar.gz.b64 > /tmp/avue-repository.tar.gz
+          echo "${EXPECTED_SHA256}  /tmp/avue-repository.tar.gz" | sha256sum --check --strict
+          tar -tzf /tmp/avue-repository.tar.gz >/dev/null
+
+      - name: Create engineering branch from payload
+        env:
+          BRANCH: chore/bootstrap-aurevia-engineering
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "${BRANCH}"
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          tar -xzf /tmp/avue-repository.tar.gz -C .
+          test -f .codex/skills/aurevia-woocommerce-plugin-engineering/SKILL.md
+          test -f config/requirements/proposal-manifest.json
+          python3 scripts/requirements/verify-proposal.py
+          git add --all
+          git commit -m "chore: bootstrap Aurevia engineering foundation"
+          git push --set-upstream origin "${BRANCH}"
